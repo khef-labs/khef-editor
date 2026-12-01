@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { checkRepeat } from './browser/repeatChecks.mjs'
+import { checkBlankLines } from './browser/blankLineChecks.mjs'
 
 if (process.platform !== 'darwin') throw new Error('This Electron regression currently requires macOS')
 await fs.mkdir('shadow', { recursive: true })
@@ -22,6 +23,8 @@ await fs.writeFile(path.join(files, 'long.md'), Array.from({ length: 2400 }, (_,
   `${i + 1}. ${sentence.repeat(i % 12 + 1)}`).join('\n'))
 await fs.writeFile(path.join(files, 'short.md'), '# Short document\n\nOne short line.\n')
 await fs.writeFile(path.join(files, 'long-line.md'), '# Long line\n\n' + sentence.repeat(1500) + '\n\nEnd.\n')
+await fs.writeFile(path.join(files, 'paragraphs.md'),
+  Array.from({ length: 13 }, (_, i) => `Paragraph ${i + 1}: ${sentence.repeat(i % 3 + 1)}`).join('\n\n') + '\n')
 for (const count of [9, 99]) {
   await fs.writeFile(path.join(files, `spacer-${count}.txt`),
     Array.from({ length: count }, (_, i) => `Line ${i + 1}`).join('\n'))
@@ -93,17 +96,48 @@ const clickFile = async name => {
     if(e){e.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));e.click();return true}return false
   })()`)
   if (!ok) throw new Error(`Could not open ${name}; inspect tree.json`)
+  // File reads and Preact's document-sync effect are asynchronous. Wait for the
+  // requested file, not merely the tab click, before testing its geometry.
+  const expectedLines = (await fs.readFile(path.join(files, name), 'utf8')).split('\n').length
+  let loaded = false
+  for (let attempt = 0; attempt < 100; attempt++) {
+    loaded = await evaluate(`(() => {
+      const tab=document.querySelector('.tab.active');
+      const content=document.querySelector('.cm-content');
+      return tab?.getAttribute('data-path')===${JSON.stringify(path.join(files, name))}
+        && content?.cmTile?.root?.view?.state.doc.lines===${expectedLines};
+    })()`)
+    if (loaded) break
+    await delay(50)
+  }
+  assert.equal(loaded,true,`Requested document loaded: ${name}`)
   await delay(80)
 }
 await clickFile('wrapped.md')
 // Electron does not expose the Browser window-control domain; resize the renderer viewport.
 const check = async label => {
+  // Await CM's queued measurement and the following repair frame. Timers alone
+  // do not establish that the renderer has painted the requested layout.
+  await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`)
   const result = await evaluate(`(() => {
     const issues=[];
     for(const content of document.querySelectorAll('.cm-content')){
       const v=content.cmTile?.root?.view;
       if(!v){issues.push({kind:'missing-view'});continue}
       const sc=v.scrollDOM.getBoundingClientRect();
+      for(const e of content.querySelectorAll('.cm-line')){
+        const rect=e.getBoundingClientRect();
+        // Overscan DOM outside the visible viewport can still have estimated
+        // height-map entries. Compare fully visible blocks, including empty lines.
+        if(rect.top<sc.top||rect.bottom>sc.bottom)continue;
+        const pos=v.posAtDOM(e,0),line=v.state.doc.lineAt(pos);
+        // Huge lines use virtual gap widgets instead of rendering their full text.
+        if(line.length>10000)continue;
+        if(e.textContent!==line.text)issues.push({kind:'rendered-text',line:line.number});
+        if(rect.height<1)issues.push({kind:'collapsed-line',line:line.number});
+        const expected=v.lineBlockAt(line.from).height;
+        if(Math.abs(expected-rect.height)>2)issues.push({kind:'line-height',line:line.number,expected,actual:rect.height});
+      }
       const gutter=v.dom.querySelector('.cm-lineNumbers');
       for(const e of gutter?.children || []){
         if(e.style.visibility==='hidden')continue;
@@ -215,7 +249,10 @@ assert.equal(await evaluate(`document.querySelector('.cm-content').cmTile.root.v
 const results={unsavedText:true,selection:true,visibleAnchor:true,undo:true,focus:true,before:{line:before.line,top:before.top,scrollTop:before.scrollTop},after:{line:after.line,top:after.top,scrollTop:after.scrollTop}}
 
 await fs.writeFile(path.join(dir,'recovery-results.json'),JSON.stringify(results,null,2))
+await checkBlankLines({ evaluate, send, delay, clickFile, check })
+await clickFile('wrapped.md')
 await checkRepeat({ evaluate, send, delay, dir })
+assert.equal(anomalies.length,0,'No geometry or rendered-content anomalies')
 assert.equal(errors.length,0,'Renderer must not throw during spacer or recovery checks')
 console.log('PASS: 100 layout cycles, 9/99-line hidden spacers, and rendering-reset state preservation')
 } finally {
