@@ -923,6 +923,24 @@ html, body, #app {
   z-index: 5;
 }
 
+.repeat-backdrop { position: fixed; inset: 0; z-index: 110; }
+.repeat-dialog {
+  position: fixed; width: 340px; max-width: calc(100vw - 16px); padding: 14px;
+  background: var(--bg-sidebar); color: var(--fg); border: 1px solid var(--border-soft);
+  border-radius: 6px; box-shadow: 0 6px 24px #0006; display: flex; flex-direction: column; gap: 12px;
+}
+.repeat-dialog h3 { margin: 0; font-size: 14px; }
+.repeat-dialog label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+.repeat-dialog textarea, .repeat-dialog input {
+  width: 100%; padding: 7px 8px; border: 1px solid var(--border-soft); border-radius: 3px;
+  background: var(--bg); color: var(--fg); font: 13px var(--font-mono); resize: none;
+}
+.repeat-dialog textarea:focus, .repeat-dialog input:focus { outline: 1px solid var(--accent); }
+.repeat-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.repeat-actions button { padding: 5px 12px; background: var(--bg-tab-inactive); color: var(--fg); border: 1px solid var(--border-soft); border-radius: 3px; cursor: pointer; }
+.repeat-actions .repeat-submit { background: var(--accent); color: white; }
+.repeat-error { color: #f48771; font-size: 12px; }
+
 /* Quick Open (Cmd+P) */
 .qo-backdrop {
   position: fixed;

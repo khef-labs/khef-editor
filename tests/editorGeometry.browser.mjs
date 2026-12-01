@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { checkRepeat } from './browser/repeatChecks.mjs'
 
 if (process.platform !== 'darwin') throw new Error('This Electron regression currently requires macOS')
 await fs.mkdir('shadow', { recursive: true })
@@ -214,6 +215,7 @@ assert.equal(await evaluate(`document.querySelector('.cm-content').cmTile.root.v
 const results={unsavedText:true,selection:true,visibleAnchor:true,undo:true,focus:true,before:{line:before.line,top:before.top,scrollTop:before.scrollTop},after:{line:after.line,top:after.top,scrollTop:after.scrollTop}}
 
 await fs.writeFile(path.join(dir,'recovery-results.json'),JSON.stringify(results,null,2))
+await checkRepeat({ evaluate, send, delay, dir })
 assert.equal(errors.length,0,'Renderer must not throw during spacer or recovery checks')
 console.log('PASS: 100 layout cycles, 9/99-line hidden spacers, and rendering-reset state preservation')
 } finally {

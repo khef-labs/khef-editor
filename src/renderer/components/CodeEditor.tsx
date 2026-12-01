@@ -7,13 +7,14 @@ import {
   openSearchPanel, closeSearchPanel, selectNextOccurrence,
 } from '@codemirror/search'
 import { FindWidget } from './FindWidget'
+import { RepeatDialog } from './RepeatDialog'
 import { ContextMenu, type MenuEntry } from './ContextMenu'
 import { computeMatchState, type MatchRange } from '../lib/findMatches'
 import {
   defaultKeymap, history, historyKeymap, indentWithTab, undo, redo,
   cursorCharForward, cursorCharBackward, cursorLineUp, cursorLineDown,
   cursorLineStart, cursorLineEnd, cursorDocStart, cursorDocEnd,
-  cursorGroupForward, cursorGroupBackward,
+  cursorGroupForward, cursorGroupBackward, isolateHistory,
   selectCharForward, selectCharBackward, selectLineUp, selectLineDown,
   selectLineStart, selectLineEnd, selectGroupForward, selectGroupBackward,
   selectLine, deleteLine,
@@ -29,6 +30,7 @@ import { linkClick } from '../lib/linkClick'
 import { formatJson, formatJsonc } from '../lib/formatJson'
 import type { EditorThemeKey } from '../lib/themes'
 import { alignedLineNumbers, resetEditorRendering } from '../lib/editorGeometry'
+import { repeatText } from '../lib/repeatText'
 
 // Overview-ruler cursor marker: a small tick on the editor's right edge showing where
 // the cursor line sits within the whole document (VS Code's scrollbar cursor marker).
@@ -140,6 +142,14 @@ let killRing = ''
 // The most-recently-focused editor view, so app-level chords (e.g. C-x h select-all)
 // can target the active editor.
 let activeEditorView: EditorView | null = null
+const repeatOpeners = new WeakMap<EditorView, () => void>()
+
+export function repeatInActiveEditor(): boolean {
+  const open = activeEditorView && repeatOpeners.get(activeEditorView)
+  if (!open) return false
+  open()
+  return true
+}
 
 export function resetActiveEditorRendering(): boolean {
   if (!activeEditorView) return false
@@ -238,6 +248,38 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
   const viewRef = useRef<EditorView | null>(null)
   const languageComp = useRef(new Compartment())
   const themeComp = useRef(new Compartment())
+  const [repeatRequest, setRepeatRequest] = useState<{
+    view: EditorView; doc: Text; selection: EditorSelection; text: string; x: number; y: number
+  } | null>(null)
+  const openRepeat = useCallback((view: EditorView) => {
+    if (view !== viewRef.current) return
+    const { doc, selection } = view.state
+    const coords = view.coordsAtPos(selection.main.head)
+    setRepeatRequest({ view, doc, selection,
+      text: view.state.sliceDoc(selection.main.from, selection.main.to),
+      x: coords?.left ?? 100, y: (coords?.bottom ?? 80) + 6 })
+  }, [])
+  const closeRepeat = () => {
+    setRepeatRequest(null)
+    if (repeatRequest?.view === viewRef.current) repeatRequest.view.focus()
+  }
+  const insertRepeat = (text: string, count: string) => {
+    if (!repeatRequest) return
+    const { view, doc, selection } = repeatRequest
+    if (view !== viewRef.current || view.state.doc !== doc || !view.state.selection.eq(selection)) {
+      throw new Error('The editor changed. Close this popup and open Repeat again.')
+    }
+    const insert = repeatText(text, count, selection.ranges.length)
+    view.dispatch({
+      ...view.state.changeByRange((range) => ({
+        changes: { from: range.from, to: range.to, insert },
+        range: EditorSelection.cursor(range.from + insert.length),
+      })),
+      annotations: isolateHistory.of('full'),
+      userEvent: 'input.repeat', scrollIntoView: true,
+    })
+    closeRepeat()
+  }
   // Monotonic token guarding async grammar loads: switching files invalidates any
   // in-flight load so a slow chunk can't clobber the newer file's language.
   const langLoadTokenRef = useRef(0)
@@ -485,6 +527,7 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
 
     return Prec.highest(keymap.of([
       { key: 'Ctrl-Space', preventDefault: true, run: setMark },
+      { key: 'Ctrl-u', preventDefault: true, run: (view) => { openRepeat(view); return true } },
       { key: 'Ctrl-g', run: (view) => {
           if (!markActiveRef.current && view.state.selection.main.empty) return false
           clearMark(view); return true
@@ -747,6 +790,7 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
     })
     const view = new EditorView({ state, parent: hostRef.current })
     viewRef.current = view
+    repeatOpeners.set(view, () => openRepeat(view))
     activeEditorView = view
     if (languageForFilename(filename).length === 0) applyAsyncLanguage(view, filename)
     view.focus() // focus a newly-mounted editor so the user can type immediately
@@ -769,6 +813,7 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
         }
       }
       void emitPendingChange()
+      repeatOpeners.delete(view)
       view.destroy()
       viewRef.current = null
     }
@@ -799,6 +844,8 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
     if (!findOpen) view.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path])
+
+  useEffect(() => { setRepeatRequest(null) }, [path])
 
   // Capture the emit counter at render time so the value-sync effect can tell whether the
   // `value` prop it received is already stale (the user typed after this render was queued).
@@ -887,6 +934,8 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
 
   return (
     <div class="cm-host-wrap">
+      {repeatRequest && <RepeatDialog text={repeatRequest.text} x={repeatRequest.x} y={repeatRequest.y}
+        onRepeat={insertRepeat} onClose={closeRepeat} />}
       {findOpen && (
         <FindWidget
           focusToken={findFocusToken}

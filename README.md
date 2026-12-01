@@ -84,6 +84,14 @@ Use `npm run dist` to produce a DMG instead of a raw `.app`.
   ```
 - Output path assumes **Apple Silicon** (`mac-arm64`). On Intel, electron-builder emits `mac` (x64) — adjust the paths above accordingly.
 
+## Repeat characters or text
+
+Press **Ctrl+U** in the editor, or choose **Repeat Character or Text…** from the
+command palette. Enter the text and count (100 by default), then press Enter.
+Selected text prefills the popup and is replaced with the repeated result. With
+multiple cursors, each selection receives the same text. Escape cancels; one Undo
+reverts the whole insertion. Shift+Enter adds a newline to the text being repeated.
+
 ## Editor rendering recovery
 
 If text, selection, or line numbers render incorrectly, open the command palette
