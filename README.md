@@ -121,10 +121,17 @@ releases still require vulnerable minimatch 10.x. Remove these overrides when
 their upstream dependencies adopt the patched versions; verify packaging when
 changing them.
 
-As of 2026-11-17, development dependencies still include picomatch 2.3.2 and 4.0.4,
-affected by [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf).
-No patched release is available. This affects glob matching in Vite, its plugins,
-and packaging tools, rather than the packaged editor's production dependencies.
-Keep build/configuration glob patterns trusted until upstream ships a fix, then
-update every affected path and rerun the full audit. Production-only audit results
-do not cover these tools.
+As of 2026-12-02, the lockfile patches the Windows command-injection issue in
+cross-spawn (7.1.2) and the non-finite PAX size issue in tar (7.5.24).
+The full npm audit still reports one high-severity package, tar, through
+electron-builder's app-builder-lib and node-gyp. Remaining advisories cover
+archive traversal, metadata parsing, and denial of service; production-only
+audit reports no known vulnerabilities and does not cover these build tools.
+
+Do not override tar to 8.x without migrating its consumers: its
+[new stream API](https://github.com/isaacs/node-tar#readme) is incompatible with
+node-gyp's `pipeline(..., tar.extract(options))` download path. Even the current
+upstream electron-builder 26.18.0 and node-gyp 13.1.0 still request tar 7.x.
+Use trusted build inputs and archive sources; recheck upstream releases for a
+compatible migration or maintained 7.x backport, then rerun the full audit and
+validate archive extraction and packaging.
