@@ -34,11 +34,6 @@ done
 APP_NAME="Khef Editor.app"
 DEST="/Applications/${APP_NAME}"
 
-echo "khef-editor: quitting any running instance…"
-osascript -e 'tell application "Khef Editor" to quit' >/dev/null 2>&1 || true
-pkill -f "Khef Editor" >/dev/null 2>&1 || true
-sleep 1
-
 if [[ "$UNIVERSAL" -eq 1 ]]; then
   echo "khef-editor: packaging universal app (arm64 + x64)…"
   npm run package:universal
@@ -65,6 +60,21 @@ if [[ -z "$SRC" ]]; then
   exit 1
 fi
 
+# Finish packaging before interrupting the installed app. Never match unrelated
+# processes (including terminals whose command lines mention the app name).
+echo "khef-editor: quitting the installed app…"
+osascript -e 'if application "/Applications/Khef Editor.app" is running then tell application "/Applications/Khef Editor.app" to quit'
+for attempt in {1..50}; do
+  if ! pgrep -f '^/Applications/Khef Editor\.app/Contents/MacOS/Khef Editor( |$)' >/dev/null; then
+    break
+  fi
+  sleep 0.2
+done
+if pgrep -f '^/Applications/Khef Editor\.app/Contents/MacOS/Khef Editor( |$)' >/dev/null; then
+  echo "khef-editor: app is still running; installation cancelled." >&2
+  exit 1
+fi
+
 echo "khef-editor: installing ${SRC} → ${DEST}"
 rm -rf "$DEST"
 cp -R "$SRC" "$DEST"
@@ -79,6 +89,6 @@ if [[ -x "$LSREGISTER" ]]; then
 fi
 
 echo "khef-editor: launching…"
-open -a "Khef Editor"
+open -a "$DEST"
 
 echo "khef-editor: installed to ${DEST}"
