@@ -6,6 +6,7 @@ import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { checkRepeat } from './browser/repeatChecks.mjs'
 import { checkBlankLines } from './browser/blankLineChecks.mjs'
+import { checkTypst } from './browser/typstChecks.mjs'
 
 if (process.platform !== 'darwin') throw new Error('This Electron regression currently requires macOS')
 await fs.mkdir('shadow', { recursive: true })
@@ -22,6 +23,7 @@ await fs.writeFile(path.join(files, 'wrapped.md'), Array.from({ length: 160 }, (
 await fs.writeFile(path.join(files, 'long.md'), Array.from({ length: 2400 }, (_, i) =>
   `${i + 1}. ${sentence.repeat(i % 12 + 1)}`).join('\n'))
 await fs.writeFile(path.join(files, 'short.md'), '# Short document\n\nOne short line.\n')
+await fs.writeFile(path.join(files, 'sample.typ'), '= Heading\n#let x = 42\n$ x^2 $\n#box[\nhello\n]\n')
 await fs.writeFile(path.join(files, 'long-line.md'), '# Long line\n\n' + sentence.repeat(1500) + '\n\nEnd.\n')
 await fs.writeFile(path.join(files, 'paragraphs.md'),
   Array.from({ length: 13 }, (_, i) => `Paragraph ${i + 1}: ${sentence.repeat(i % 3 + 1)}`).join('\n\n') + '\n')
@@ -88,7 +90,7 @@ await delay(200)
 const tree = await evaluate(`Array.from(document.querySelectorAll('[data-testid], [title]')).filter(e => /wrapped|short|long/.test(e.textContent?.trim() || '') && (e.textContent?.length || 0)<100).map(e => ({tag:e.tagName,testid:e.getAttribute('data-testid'),title:e.title,text:e.textContent}))`)
 await fs.writeFile(path.join(dir, 'tree.json'), JSON.stringify(tree, null, 2))
 
-const clickFile = async name => {
+const clickFile = async (name, expectedLineCount) => {
   const ok = await evaluate(`(() => {
     const tab=document.querySelector('[data-testid="tab-${name}"]');
     if(tab){tab.click();return true}
@@ -98,7 +100,7 @@ const clickFile = async name => {
   if (!ok) throw new Error(`Could not open ${name}; inspect tree.json`)
   // File reads and Preact's document-sync effect are asynchronous. Wait for the
   // requested file, not merely the tab click, before testing its geometry.
-  const expectedLines = (await fs.readFile(path.join(files, name), 'utf8')).split('\n').length
+  const expectedLines = expectedLineCount ?? (await fs.readFile(path.join(files, name), 'utf8')).split('\n').length
   let loaded = false
   for (let attempt = 0; attempt < 100; attempt++) {
     loaded = await evaluate(`(() => {
@@ -250,6 +252,7 @@ const results={unsavedText:true,selection:true,visibleAnchor:true,undo:true,focu
 
 await fs.writeFile(path.join(dir,'recovery-results.json'),JSON.stringify(results,null,2))
 await checkBlankLines({ evaluate, send, delay, clickFile, check })
+await checkTypst({ evaluate, send, delay, clickFile })
 await clickFile('wrapped.md')
 await checkRepeat({ evaluate, send, delay, dir })
 assert.equal(anomalies.length,0,'No geometry or rendered-content anomalies')

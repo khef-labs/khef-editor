@@ -8,6 +8,10 @@ This is a **net-new, fully independent app**. It shares no code with [khef](../k
 
 Working editor: file tree, Cmd+P fuzzy finder, tabbed CodeMirror editing with syntax highlighting, color themes + settings, Emacs-style split panes (C-x 3/2/1/0), and project-wide search with search-and-replace. The git source-control panel and polish (app icon, recent folders, persisted layout) are the remaining stories.
 
+Typst `.typ` files support syntax highlighting for markup, code, and math,
+automatic indentation, and code folding. The grammar loads when first needed
+and works offline. Rendered Typst preview and PDF export are not yet available.
+
 ## Architecture
 
 - **`electron/main.cjs`** — main process. Owns the window and all filesystem access. Renderer is hardened: `contextIsolation` on, `nodeIntegration` off, `sandbox` on, strict CSP, navigation guards.
