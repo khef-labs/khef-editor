@@ -146,7 +146,8 @@
           "graphql",
           "vue",
           "svelte",
-          "mmd"
+          "mmd",
+          "typ"
         ],
         "name": "Text Document",
         "role": "Editor"
