@@ -80,6 +80,7 @@ export function EditorGroupView({
         {activeTab ? (
           activeTab.kind === 'preview' ? (
             <PreviewPane
+              sourcePath={activeTab.sourcePath}
               sourceName={activeTab.sourcePath ? (activeTab.sourcePath.split('/').pop() ?? activeTab.name) : activeTab.name}
               content={activeTab.content}
               dark={themeId !== 'light-plus'}

@@ -14,6 +14,7 @@ const { registerSettingsIpc, getRecentFolders, getRecentFiles, setRecentChangeHa
 const { registerSearchIpc } = require('./search.cjs')
 const { registerGitIpc } = require('./git.cjs')
 const { registerDebugIpc, killDebugSession, killAllDebugSessions } = require('./debug-ipc.cjs')
+const { registerTypstIpc, cancelTypstPreviews } = require('./typst-ipc.cjs')
 const ws = require('./workspace.cjs')
 
 const isDev = process.env.KHEF_EDITOR_DEV === '1'
@@ -79,6 +80,7 @@ function createWindow() {
     ws.clearWorkspaceRoot(wcId)
     clearLooseFiles(wcId)
     clearWorkspaceWatch(wcId)
+    cancelTypstPreviews(wcId)
     void killDebugSession(wcId) // never orphan a debuggee when its window goes away
   })
 
@@ -613,6 +615,7 @@ app.whenReady().then(() => {
   registerSearchIpc()
   registerGitIpc()
   registerDebugIpc()
+  registerTypstIpc()
   // Rebuild the Open Recent submenu whenever a folder opens or the lists change.
   setWorkspaceOpenedHandler(() => void refreshMenu())
   setRecentChangeHandler(() => void refreshMenu())
@@ -653,6 +656,7 @@ app.whenReady().then(() => {
 
 // Mark an explicit quit so the window 'close' guard lets it through.
 app.on('before-quit', () => {
+  cancelTypstPreviews()
   isQuitting = true
   // The hidden last window never fires 'closed', so its per-window cleanup wouldn't
   // run — sweep every live debug session here so no debuggee outlives the app.

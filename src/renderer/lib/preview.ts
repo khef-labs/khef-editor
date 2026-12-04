@@ -10,10 +10,11 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import mermaid from 'mermaid'
 
-export type PreviewKind = 'markdown' | 'mermaid'
+export type PreviewKind = 'markdown' | 'mermaid' | 'typst'
 
 // File extensions that get a preview, mapped to how they render.
 const EXT_KIND: Record<string, PreviewKind> = {
+  typ: 'typst',
   md: 'markdown',
   markdown: 'markdown',
   mdx: 'markdown',

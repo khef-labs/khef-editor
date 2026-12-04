@@ -339,6 +339,8 @@ export type LaunchOpenRequest =
   | { kind: 'file'; file: LooseOpenPayload; line?: number }
 
 export interface EditorApi {
+  typstPreview(request: { id: string; sourcePath: string; content: string }): Promise<{ pages: string[]; truncated: boolean; warnings: string }>
+  cancelTypstPreview(id: string): Promise<void>
   openWorkspace(dirPath?: string | null): Promise<OpenWorkspaceResult | null>
   openLooseFile(): Promise<ReadFileResult | null>
   // Cmd+clicked path in an editor. Inside the workspace → its realpath (open via readFile).

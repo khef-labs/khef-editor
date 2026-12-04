@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('editorApi', {
   deletePath: (targetPath) => ipcRenderer.invoke('fs:delete', targetPath),
   renamePath: (targetPath, newPath) => ipcRenderer.invoke('fs:rename', targetPath, newPath),
   revealInFinder: (filePath) => ipcRenderer.invoke('fs:reveal', filePath),
+  typstPreview: (request) => ipcRenderer.invoke('typst:preview', request),
+  cancelTypstPreview: (id) => ipcRenderer.invoke('typst:cancel', id),
 
   // Settings
   getSettings: () => ipcRenderer.invoke('settings:get'),

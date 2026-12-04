@@ -10,7 +10,16 @@ Working editor: file tree, Cmd+P fuzzy finder, tabbed CodeMirror editing with sy
 
 Typst `.typ` files support syntax highlighting for markup, code, and math,
 automatic indentation, and code folding. The grammar loads when first needed
-and works offline. Rendered Typst preview and PDF export are not yet available.
+and works offline. With the local compiler installed (`brew install typst`),
+**Open Preview** renders the current buffer as pages and updates after edits.
+Use the tab context menu's **Open Preview to the Side** to keep source and preview
+visible together. Errors appear above the last successful preview; **Retry** also
+recompiles saved imports. Relative imports use the source directory and the open
+workspace as project root (or the source directory for a loose file). Imported
+files use their saved contents. Rendering uses a temporary sibling source, so
+the source directory must be writable; the original file is never overwritten.
+Preview is limited to 50 pages, 24 MB of images, and 20 seconds per compilation.
+The compiler runs inside a macOS read-access sandbox. PDF export comes separately.
 
 ## Architecture
 

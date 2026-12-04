@@ -39,6 +39,16 @@ function clearLooseFiles(wcId) {
   looseFilesByWindow.delete(wcId)
 }
 
+async function resolveTypstSource(wcId, requestedPath) {
+  assertString(requestedPath, 'path')
+  const real = await fsp.realpath(requestedPath)
+  if (path.extname(real).toLowerCase() !== '.typ') throw new Error('Preview requires a .typ source file.')
+  if (!(await fsp.stat(real)).isFile()) throw new Error('Preview source is not a file.')
+  if (ws.isInsideRoot(wcId, real)) return { sourcePath: real, root: ws.getWorkspaceRoot(wcId) }
+  if (!looseSet(wcId).has(real)) throw new Error('Open this Typst file before previewing it.')
+  return { sourcePath: real, root: path.dirname(real) }
+}
+
 function clearWorkspaceWatch(wcId) {
   const watcher = workspaceWatchersByWindow.get(wcId)
   if (watcher) {
@@ -55,7 +65,8 @@ function clearWorkspaceWatch(wcId) {
 function startWorkspaceWatch(wcId, root, webContents) {
   clearWorkspaceWatch(wcId)
   try {
-    const watcher = fs.watch(root, { recursive: true }, () => {
+    const watcher = fs.watch(root, { recursive: true }, (_event, filename) => {
+      if (filename && /^\.khef-preview-[a-f0-9-]+\.typ$/.test(path.basename(String(filename)))) return
       const existing = workspaceWatchTimersByWindow.get(wcId)
       if (existing) clearTimeout(existing)
       const timer = setTimeout(() => {
@@ -132,6 +143,7 @@ async function walkTree(absDir, depth, budget) {
   const dirents = await fsp.readdir(absDir, { withFileTypes: true })
   const entries = []
   for (const d of dirents) {
+    if (/^\.khef-preview-[a-f0-9-]+\.typ$/.test(d.name)) continue
     if (budget.count >= MAX_TREE_ENTRIES) break
     const childAbs = path.join(absDir, d.name)
     const isDir = d.isDirectory()
@@ -177,6 +189,7 @@ async function listFilesFlat(absDir, rootReal, out) {
     return
   }
   for (const d of dirents) {
+    if (/^\.khef-preview-[a-f0-9-]+\.typ$/.test(d.name)) continue
     if (out.length >= MAX_FILE_LIST) return
     if (d.isSymbolicLink()) continue // never follow symlinks out of the root
     const childAbs = path.join(absDir, d.name)
@@ -462,4 +475,4 @@ function registerFsIpc() {
   })
 }
 
-module.exports = { registerFsIpc, setWorkspaceOpenedHandler, clearLooseFiles, clearWorkspaceWatch, readLooseFileForWindow, MAX_FILE_SIZE, IGNORED_DIRS }
+module.exports = { registerFsIpc, setWorkspaceOpenedHandler, clearLooseFiles, clearWorkspaceWatch, readLooseFileForWindow, resolveTypstSource, MAX_FILE_SIZE, IGNORED_DIRS }

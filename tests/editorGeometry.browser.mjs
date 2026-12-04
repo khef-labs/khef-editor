@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { checkRepeat } from './browser/repeatChecks.mjs'
 import { checkBlankLines } from './browser/blankLineChecks.mjs'
 import { checkTypst } from './browser/typstChecks.mjs'
+import { checkTypstPreview } from './browser/typstPreviewChecks.mjs'
 
 if (process.platform !== 'darwin') throw new Error('This Electron regression currently requires macOS')
 await fs.mkdir('shadow', { recursive: true })
@@ -115,6 +116,10 @@ const clickFile = async (name, expectedLineCount) => {
   assert.equal(loaded,true,`Requested document loaded: ${name}`)
   await delay(80)
 }
+if (process.env.KE_TEST_TYPST_PREVIEW === '1') {
+  await checkTypstPreview({ evaluate, send, delay, clickFile, dir, files })
+  assert.equal(errors.length, 0, 'Renderer must not throw during Typst preview')
+} else {
 await clickFile('wrapped.md')
 // Electron does not expose the Browser window-control domain; resize the renderer viewport.
 const check = async label => {
@@ -258,6 +263,7 @@ await checkRepeat({ evaluate, send, delay, dir })
 assert.equal(anomalies.length,0,'No geometry or rendered-content anomalies')
 assert.equal(errors.length,0,'Renderer must not throw during spacer or recovery checks')
 console.log('PASS: 100 layout cycles, 9/99-line hidden spacers, and rendering-reset state preservation')
+}
 } finally {
   socket?.close()
   child.kill('SIGTERM')
