@@ -10,6 +10,8 @@ const path = require('node:path')
 
 const DEFAULTS = {
   theme: 'dark-plus',
+  cursorColor: '#38d9ff',
+  cursorGlow: true,
   sidebarWidth: 300,
   diffMode: 'split', // diff viewer layout: 'split' (side-by-side) or 'unified' (GitHub-style)
   recentFolders: [], // most-recent-first list of opened workspace roots
@@ -37,6 +39,8 @@ async function load() {
     const raw = await fsp.readFile(settingsPath(), 'utf8')
     const parsed = JSON.parse(raw)
     cache = { ...DEFAULTS, ...(parsed && typeof parsed === 'object' ? parsed : {}) }
+    if (typeof cache.cursorColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(cache.cursorColor)) cache.cursorColor = DEFAULTS.cursorColor
+    if (typeof cache.cursorGlow !== 'boolean') cache.cursorGlow = DEFAULTS.cursorGlow
   } catch {
     cache = { ...DEFAULTS }
   }
@@ -95,6 +99,8 @@ function registerSettingsIpc() {
     for (const k of Object.keys(DEFAULTS)) {
       if (k in patch) allowed[k] = patch[k]
     }
+    if ('cursorColor' in allowed && (typeof allowed.cursorColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(allowed.cursorColor))) throw new Error('Cursor color must be a six-digit hex color')
+    if ('cursorGlow' in allowed && typeof allowed.cursorGlow !== 'boolean') throw new Error('Cursor glow must be true or false')
     return save(allowed)
   })
   ipcMain.handle('recent:get', async () => getRecentFolders())

@@ -8,6 +8,7 @@ import { checkRepeat } from './browser/repeatChecks.mjs'
 import { checkBlankLines } from './browser/blankLineChecks.mjs'
 import { checkTypst } from './browser/typstChecks.mjs'
 import { checkTypstPreview } from './browser/typstPreviewChecks.mjs'
+import { checkCursorAppearance } from './browser/cursorAppearanceChecks.mjs'
 
 if (process.platform !== 'darwin') throw new Error('This Electron regression currently requires macOS')
 await fs.mkdir('shadow', { recursive: true })
@@ -119,6 +120,9 @@ const clickFile = async (name, expectedLineCount) => {
 if (process.env.KE_TEST_TYPST_PREVIEW === '1') {
   await checkTypstPreview({ evaluate, send, delay, clickFile, dir, files })
   assert.equal(errors.length, 0, 'Renderer must not throw during Typst preview')
+} else if (process.env.KE_TEST_CURSOR_APPEARANCE === '1') {
+  await checkCursorAppearance({ evaluate, send, delay, clickFile, dir })
+  assert.equal(errors.length, 0, 'Renderer must not throw during cursor settings checks')
 } else {
 await clickFile('wrapped.md')
 // Electron does not expose the Browser window-control domain; resize the renderer viewport.

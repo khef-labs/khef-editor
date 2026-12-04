@@ -668,7 +668,7 @@ export function CodeEditor({ path, filename, value, themeKey, gotoLine, formatRe
         cursorOverviewMarker,
         // Render selection as a CM layer (not native), so it stays visible when the editor
         // is blurred — e.g. while focus is in the Find widget. Styled to persist below.
-        drawSelection(),
+        drawSelection({ cursorBlinkRate: 0 }),
         // Required for Cmd+D multi-cursor: CM6 rejects additional selection ranges unless
         // this is on. drawSelection() renders all the cursors; typing edits every range.
         EditorState.allowMultipleSelections.of(true),

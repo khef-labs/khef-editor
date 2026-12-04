@@ -96,6 +96,8 @@ export interface DeleteResult {
 
 export interface AppSettings {
   theme: string
+  cursorColor?: string
+  cursorGlow?: boolean
   sidebarWidth: number
   // Diff viewer layout: side-by-side ('split') or single-column GitHub-style ('unified').
   diffMode?: 'split' | 'unified'

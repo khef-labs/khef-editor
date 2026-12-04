@@ -2,8 +2,12 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { Check } from 'lucide-preact'
 import { THEMES } from '../lib/themes'
+import { DEFAULT_CURSOR, cursorShadow, type CursorAppearance } from '../lib/cursorAppearance'
 
 interface SettingsPanelProps {
+  cursorAppearance: CursorAppearance
+  onSelectCursor: (next: CursorAppearance) => void
+  cursorError: string
   activeTheme: string
   onSelectTheme: (id: string) => void
   onClose: () => void
@@ -76,7 +80,7 @@ function DebuggingSettings() {
   )
 }
 
-export function SettingsPanel({ activeTheme, onSelectTheme, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ activeTheme, onSelectTheme, onClose, cursorAppearance, onSelectCursor, cursorError }: SettingsPanelProps) {
   return (
     <div class="settings" data-testid="settings-panel">
       <div class="settings-header">
@@ -106,6 +110,27 @@ export function SettingsPanel({ activeTheme, onSelectTheme, onClose }: SettingsP
             </li>
           ))}
         </ul>
+      </section>
+
+      <section class="settings-section">
+        <h3>Cursor</h3>
+        <p class="settings-desc">Choose a steady cursor color and an optional soft glow.</p>
+        <div class="settings-cursor-controls">
+          <label class="settings-cursor-color">Color
+            <input type="color" aria-label="Cursor color" value={cursorAppearance.color}
+              onChange={e => onSelectCursor({ ...cursorAppearance, color: e.currentTarget.value })}
+              data-testid="cursor-color" />
+            <code>{cursorAppearance.color}</code>
+          </label>
+          <label><input type="checkbox" checked={cursorAppearance.glow}
+            onChange={e => onSelectCursor({ ...cursorAppearance, glow: e.currentTarget.checked })}
+            data-testid="cursor-glow" /> Soft glow</label>
+          <button type="button" class="settings-cursor-reset" onClick={() => onSelectCursor(DEFAULT_CURSOR)}>Reset cursor</button>
+        </div>
+        <div class="settings-cursor-sample" aria-label="Cursor appearance preview">
+          Edit with a <span class="settings-cursor-swatch" style={{ borderLeftColor: cursorAppearance.color, boxShadow: cursorShadow(cursorAppearance) }} /> steady cursor
+        </div>
+        {cursorError && <p role="alert" class="preview-error">{cursorError}</p>}
       </section>
 
       <DebuggingSettings />

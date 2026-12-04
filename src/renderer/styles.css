@@ -1167,6 +1167,13 @@ html, body, #app {
 .settings-input:focus { outline: 1px solid var(--bg-statusbar); }
 .settings-saved { color: #6cbe6c; font-size: 12px; }
 .settings-field { margin-bottom: 18px; }
+.settings-cursor-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; color: var(--fg); font-size: 13px; }
+.settings-cursor-color { display: flex; align-items: center; gap: 10px; }
+.settings-cursor-color input { width: 40px; height: 28px; padding: 2px; background: var(--bg); border: 1px solid var(--border-soft); cursor: pointer; }
+.settings-cursor-reset { color: var(--fg); background: var(--bg-sidebar); border: 1px solid var(--border-soft); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+.settings-cursor-sample { margin-top: 18px; padding: 16px; background: var(--bg-sidebar); color: var(--fg); font-family: var(--font-mono); font-size: 13px; }
+.settings-cursor-swatch { display: inline-block; height: 18px; border-left: 2px solid; vertical-align: middle; }
+.cm-editor .cm-cursor { border-left-color: var(--editor-cursor-color, #38d9ff) !important; box-shadow: var(--editor-cursor-shadow, 0 0 5px #38d9ff99, 0 0 10px #38d9ff55); }
 .settings-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .theme-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .theme-row {

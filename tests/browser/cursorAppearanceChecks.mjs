@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+export async function checkCursorAppearance({ evaluate, send, delay, clickFile, dir }) {
+  await clickFile('short.md')
+  const focus = () => evaluate(`document.querySelector('.cm-content').cmTile.root.view.focus()`)
+  const appearance = () => evaluate(`(() => {const c=document.querySelector('.cm-cursor');const s=getComputedStyle(c);return {color:s.borderLeftColor,shadow:s.boxShadow,blink:getComputedStyle(c.parentElement).animationDuration}})()`)
+  const openSettings = async () => {
+    await evaluate(`document.querySelector('button[title^="Settings"]').click()`)
+    await delay(100)
+  }
+  const closeSettings = async () => {
+    await evaluate(`document.querySelector('.settings-close').click()`)
+    await delay(150)
+    await focus()
+  }
+  await focus()
+  const initial = await appearance()
+  assert.equal(initial.color, 'rgb(56, 217, 255)', 'cyan is the default cursor color')
+  assert.notEqual(initial.shadow, 'none', 'default soft glow is visible')
+  assert.equal(initial.blink, '0s', 'cursor stays steady')
+  await openSettings()
+  await evaluate(`(() => {const e=document.querySelector('[data-testid="cursor-color"]');e.value='#ff66cc';e.dispatchEvent(new Event('change',{bubbles:true}))})()`)
+  await delay(50)
+  await evaluate(`document.querySelector('[data-testid="cursor-glow"]').click()`)
+  await delay(150)
+  let settings = await evaluate(`window.editorApi.getSettings()`)
+  assert.equal(settings.cursorColor, '#ff66cc')
+  assert.equal(settings.cursorGlow, false)
+  await closeSettings()
+  assert.equal((await appearance()).color, 'rgb(255, 102, 204)')
+  assert.equal((await appearance()).shadow, 'none')
+  await send('Page.reload')
+  await delay(800)
+  await clickFile('short.md')
+  await focus()
+  assert.equal((await appearance()).color, 'rgb(255, 102, 204)', 'custom cursor survives reload')
+  assert.equal((await appearance()).shadow, 'none', 'glow choice survives reload')
+  await openSettings()
+  await evaluate(`document.querySelector('[data-testid="theme-light-plus"]').click()`)
+  await delay(100)
+  await closeSettings()
+  assert.equal((await appearance()).color, 'rgb(255, 102, 204)', 'theme does not override custom cursor')
+  await openSettings()
+  await evaluate(`document.querySelector('[data-testid="theme-dark-plus"]').click();document.querySelector('.settings-cursor-reset').click()`)
+  await delay(100)
+  await closeSettings()
+  const restored = await appearance()
+  assert.equal(restored.color, initial.color)
+  assert.equal(restored.shadow, initial.shadow)
+  assert.equal(restored.blink, '0s')
+  const shot = await send('Page.captureScreenshot')
+  await fs.writeFile(path.join(dir, 'cursor-appearance.png'), Buffer.from(shot.data, 'base64'))
+  console.log('PASS: cursor color, glow, steady caret, persistence, theme switching, and reset')
+}

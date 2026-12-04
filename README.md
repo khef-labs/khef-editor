@@ -21,6 +21,10 @@ the source directory must be writable; the original file is never overwritten.
 Preview is limited to 50 pages, 24 MB of images, and 20 seconds per compilation.
 The compiler runs inside a macOS read-access sandbox. PDF export comes separately.
 
+In **Settings → Cursor**, choose a cursor color, toggle its soft glow, or reset
+to the cyan default. Cursor settings persist across launches and color themes;
+the cursor remains steady without blinking.
+
 ## Architecture
 
 - **`electron/main.cjs`** — main process. Owns the window and all filesystem access. Renderer is hardened: `contextIsolation` on, `nodeIntegration` off, `sandbox` on, strict CSP, navigation guards.

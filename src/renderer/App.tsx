@@ -5,6 +5,7 @@ import { FileTree, NewEntryRow } from './components/FileTree'
 import { QuickOpen } from './components/QuickOpen'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
 import { SettingsPanel } from './components/SettingsPanel'
+import { DEFAULT_CURSOR, cursorShadow, type CursorAppearance } from './lib/cursorAppearance'
 import { SearchPanel } from './components/SearchPanel'
 import { PaneTree } from './components/PaneTree'
 import { OpenEditors } from './components/OpenEditors'
@@ -69,6 +70,8 @@ export function App() {
   const [pendingJump, setPendingJump] = useState<{ path: string; line: number; token: number } | null>(null)
   const jumpTokenRef = useRef(0)
   const [themeId, setThemeId] = useState<string>('dark-plus')
+  const [cursorAppearance, setCursorAppearance] = useState<CursorAppearance>(DEFAULT_CURSOR)
+  const [cursorError, setCursorError] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Status-bar selection label ("3 selections" / "12 selected"), fed by the active editor.
   const [selStatus, setSelStatus] = useState('')
@@ -94,6 +97,7 @@ export function App() {
       const t = themeById(s.theme)
       setThemeId(t.id)
       applyTheme(t)
+      setCursorAppearance({ color: s.cursorColor ?? DEFAULT_CURSOR.color, glow: s.cursorGlow ?? DEFAULT_CURSOR.glow })
       if (s.blameEnabled) setBlameEnabled(true)
       if (typeof s.sidebarWidth === 'number' && s.sidebarWidth > 0) {
         setSidebarWidth(Math.max(180, Math.min(s.sidebarWidth, 700)))
@@ -180,6 +184,18 @@ export function App() {
     setThemeId(t.id)
     applyTheme(t)
     void window.editorApi.setSettings({ theme: t.id })
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--editor-cursor-color', cursorAppearance.color)
+    document.documentElement.style.setProperty('--editor-cursor-shadow', cursorShadow(cursorAppearance))
+  }, [cursorAppearance])
+
+  const selectCursor = useCallback((next: CursorAppearance) => {
+    setCursorAppearance(next)
+    setCursorError('')
+    void window.editorApi.setSettings({ cursorColor: next.color, cursorGlow: next.glow })
+      .catch(() => setCursorError('Could not save cursor settings. Please try again.'))
   }, [])
 
   const loadWorkspaceTree = useCallback(async (rootPath: string, revealExplorer: boolean) => {
@@ -1698,6 +1714,9 @@ export function App() {
       <main class="editor-area">
         {settingsOpen ? (
           <SettingsPanel
+            cursorAppearance={cursorAppearance}
+            onSelectCursor={selectCursor}
+            cursorError={cursorError}
             activeTheme={themeId}
             onSelectTheme={selectTheme}
             onClose={() => setSettingsOpen(false)}
