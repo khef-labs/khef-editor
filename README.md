@@ -138,8 +138,11 @@ releases still require vulnerable minimatch 10.x. Remove these overrides when
 their upstream dependencies adopt the patched versions; verify packaging when
 changing them.
 
-As of 2026-12-02, the lockfile patches the Windows command-injection issue in
-cross-spawn (7.1.2) and the non-finite PAX size issue in tar (7.5.24).
+As of 2026-12-07, DOMPurify 3.5.1 patches the SAFE_FOR_TEMPLATES bypasses,
+and minimatch 11.0.10 patches shared matcher-cache poisoning. The manifest
+and packaging override require these patched versions. The lockfile also retains
+the Windows command-injection fix in cross-spawn (7.1.2) and the non-finite
+PAX size fix in tar (7.5.24).
 The full npm audit still reports one high-severity package, tar, through
 electron-builder's app-builder-lib and node-gyp. Remaining advisories cover
 archive traversal, metadata parsing, and denial of service; production-only
